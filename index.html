@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BANGLA STORY TV</title>
-  <!-- Google Tag (আগের মতোই রাখা হয়েছে) -->
+  <!-- Google Tag -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-HNVM130468"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -297,7 +297,6 @@
       <span>▶</span> BANGLA STORY TV
     </div>
     <div class="auth-buttons" id="authArea">
-      <!-- জাভাস্ক্রিপ্ট দিয়ে বাটনগুলো লোড হবে -->
     </div>
   </header>
 
@@ -323,7 +322,6 @@
     </div>
 
     <div class="video-grid" id="videoGrid">
-      <!-- ভিডিওগুলো এখানে দেখা যাবে -->
     </div>
   </div>
 
@@ -349,13 +347,13 @@
 
   <script>
     // ==========================================
-    // Cloudinary সেটিংস
+    // Cloudinary সেটিংস (আপডেট করা হয়েছে)
     // ==========================================
-    const CLOUD_NAME = "YOUR_CLOUD_NAME"; // এখানে আপনার আসল Cloudinary Cloud Name বসান
+    const CLOUD_NAME = "avjtedk5"; 
     const UPLOAD_PRESET = "Imo video";
 
-    // স্টেট ও ডেটা স্টোরেজ (ব্রাউজারের LocalStorage)
-    let authMode = "signup"; // 'signup' অথবা 'login'
+    // স্টেট ও ডেটা স্টোরেজ
+    let authMode = "signup";
     let users = JSON.parse(localStorage.getItem("bstv_users") || "[]");
     let currentUser = JSON.parse(localStorage.getItem("bstv_current_user") || "null");
     let videos = JSON.parse(localStorage.getItem("bstv_videos") || "[]");
@@ -378,7 +376,7 @@
     const switchAuthMode = document.getElementById("switchAuthMode");
 
     // ==========================================
-    // ১. ইউজার অ্যাকাউন্ট (Sign Up / Login / Logout)
+    // ১. ইউজার অ্যাকাউন্ট
     // ==========================================
     function updateAuthUI() {
       if (currentUser) {
@@ -475,12 +473,6 @@
       e.preventDefault();
       statusEl.className = "";
 
-      if (CLOUD_NAME === "YOUR_CLOUD_NAME") {
-        statusEl.className = "error";
-        statusEl.textContent = "কোডের মধ্যে YOUR_CLOUD_NAME এর জায়গায় আপনার আসল Cloudinary Cloud Name বসান।";
-        return;
-      }
-
       const file = fileInput.files[0];
       const title = titleInput.value.trim();
       if (!file || !title) return;
@@ -552,7 +544,6 @@
       `).join("");
     }
 
-    // একবার ভিডিও প্লে করলে ভিউ +1 হবে (একই সেশনে বারবার পজ/প্লে করলে বাড়বে না)
     function incrementView(videoId, videoElement) {
       if (videoElement.dataset.counted === "true") return;
       videoElement.dataset.counted = "true";
@@ -572,7 +563,6 @@
       renderVideos(e.target.value);
     });
 
-    // নিরাপত্তার জন্য HTML এস্কেপ ফাংশন
     function escapeHTML(str) {
       return String(str).replace(/[&<>"']/g, s => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -582,7 +572,6 @@
       return escapeHTML(str);
     }
 
-    // পেজ লোড হলে চালু হবে
     updateAuthUI();
     renderVideos();
   </script>
