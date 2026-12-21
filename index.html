@@ -4,19 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BANGLA STORY TV</title>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HNVM130468"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-HNVM130468');
+  </script>
+
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #fff; margin: 0; }
-    header { padding: 16px 20px; background: #111827; border-bottom: 1px solid #1e293b; }
-    header h1 { margin: 0; font-size: 24px; color: #38bdf8; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #121212; color: #fff; }
+    header { padding: 16px 20px; background: #1e293b; }
+    h1 { margin: 0; font-size: 20px; }
     main { max-width: 900px; margin: 20px auto; padding: 0 16px; }
-    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-bottom: 20px; }
-    .card input { width: 100%; box-sizing: border-box; padding: 10px 12px; margin-bottom: 10px; border: 0; border-radius: 8px; background: #0f172a; color: #fff; }
-    .card button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #0c4a6e; color: #fff; font-weight: bold; cursor: pointer; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
-    .video-card { background: #1e293b; border-radius: 12px; overflow: hidden; padding: 12px; }
-    .video-card video { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; display: block; }
-    .video-card h3 { font-size: 16px; margin: 10px 0 10px 0; }
-    .del-btn { background: #dc2626; color: #fff; border: 0; padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    .card { background: #1e293b; padding: 16px; border-radius: 10px; margin-bottom: 16px; }
+    .card input { width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 10px; }
+    .card button { width: 100%; padding: 10px; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .video-card { background: #1e293b; padding: 12px; border-radius: 10px; }
+    .video-card video { width: 100%; border-radius: 6px; }
+    .video-card h3 { font-size: 16px; margin: 8px 0; }
+    .del-btn { background: #dc2626; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -26,36 +37,35 @@
   <main>
     <div class="card">
       <input type="file" id="videoFile" accept="video/*">
-      <input type="text" id="title" placeholder="ভিডিওর শিরোনাম দিন">
-      <button onclick="uploadAndSave()">ভিডিও আপলোড করুন</button>
+      <input type="text" id="titleInput" placeholder="ভিডিওর শিরোনাম">
+      <button onclick="uploadAndSave()">আপলোড</button>
     </div>
     <div id="list" class="grid"></div>
   </main>
+
   <script>
-    const cloudName = 'avjtedk5';
+    const cloudName = 'avjtekds';
     const uploadPreset = 'my-videos';
-    let videos = JSON.parse(localStorage.getItem("myvideos")) || [];
+    let videos = JSON.parse(localStorage.getItem('myvideos') || '[]');
 
     function render() {
-      const list = document.getElementById("list");
+      const list = document.getElementById('list');
       list.innerHTML = videos.map((v, i) => `
         <div class="video-card">
           <video src="${v.url}" controls></video>
           <h3>${v.title}</h3>
-          <button class="del-btn" onclick="removeVideo(${i})">মুছুন</button>
+          <button class="del-btn" onclick="removeVideo(${i})">ডিলিট</button>
         </div>
-      `).join("");
+      `).join('');
     }
 
     async function uploadAndSave() {
-      const titleInput = document.getElementById("title");
-      const fileInput = document.getElementById("videoFile");
-
-      if (!fileInput.files.length || !titleInput.value.trim()) {
-        alert("দয়া করে ফাইল এবং শিরোনাম দুটিই দিন");
+      const fileInput = document.getElementById('videoFile');
+      const titleInput = document.getElementById('titleInput');
+      if (!fileInput.files.length) {
+        alert('দয়া করে ফাইল এবং শিরোনাম দিন');
         return;
       }
-
       const file = fileInput.files[0];
       const formData = new FormData();
       formData.append('file', file);
@@ -67,25 +77,24 @@
           body: formData
         });
         const data = await response.json();
-
         if (data.secure_url) {
-          videos.unshift({ title: titleInput.value.trim(), url: data.secure_url });
-          localStorage.setItem("myvideos", JSON.stringify(videos));
-          titleInput.value = "";
-          fileInput.value = "";
+          videos.unshift({ title: titleInput.value || file.name, url: data.secure_url });
+          localStorage.setItem('myvideos', JSON.stringify(videos));
+          titleInput.value = '';
+          fileInput.value = '';
           render();
         } else {
-          alert("আপলোডে সমস্যা হয়েছে, আবার চেষ্টা করুন");
+          alert('আপলোডে সমস্যা হয়েছে');
         }
-      } catch (error) {
-        console.error("Error:", error);
-        alert("আপলোড ব্যর্থ হয়েছে");
+      } catch (err) {
+        console.error('Error:', err);
+        alert('আপলোড ব্যর্থ হয়েছে');
       }
     }
 
     function removeVideo(i) {
       videos.splice(i, 1);
-      localStorage.setItem("myvideos", JSON.stringify(videos));
+      localStorage.setItem('myvideos', JSON.stringify(videos));
       render();
     }
 
