@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BANGLA STORY TV</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; }
+    header { padding: 16px 20px; background: #111827; border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; font-size: 20px; color: #38bdf8; }
+    main { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-bottom: 16px; }
+    input { width: 100%; box-sizing: border-box; padding: 10px 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+    button { padding: 10px 16px; border: 0; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .video-card { background: #1e293b; border-radius: 12px; overflow: hidden; padding: 12px; }
+    iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+    .del { background: #dc2626; padding: 6px 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BANGLA STORY TV</h1>
+    <span>লোকাল প্রিভিউ</span>
+  </header>
+  <main>
+    <div class="card">
+      <input id="title" placeholder="ভিডিওর শিরোনাম লিখুন" />
+      <input id="url" placeholder="YouTube লিংক বা Video ID দিন" />
+      <button onclick="addVideo()">যুক্ত করুন</button>
+    </div>
+    <div id="list" class="grid"></div>
+  </main>
+  <script>
+    let videos = JSON.parse(localStorage.getItem("myvideos") || "[]");
+    function getId(url) {
+      const m = url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : (url.trim().length === 11 ? url.trim() : null);
+    }
+    function saveAndShow() {
+      localStorage.setItem("myvideos", JSON.stringify(videos));
+      const list = document.getElementById("list");
+      list.innerHTML = videos.map((v, i) => `
+        <div class="video-card">
+          <iframe src="https://www.youtube.com/embed/${v.id}" allowfullscreen></iframe>
+          <div class="row">
+            <strong>${v.title}</strong>
+            <button class="del" onclick="removeVideo(${i})">মুছুন</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function addVideo() {
+      const t = document.getElementById("title");
+      const u = document.getElementById("url");
+      const id = getId(u.value);
+      if (!t.value.trim() || !id) return alert("সঠিক শিরোনাম ও YouTube লিংক দিন");
+      videos.unshift({ title: t.value.trim(), id });
+      t.value = ""; u.value = "";
+      saveAndShow();
+    }
+    function removeVideo(i) {
+      videos.splice(i, 1);
+      saveAndShow();
+    }
+    saveAndShow();
+  </script>
+</body>
+</html>
