@@ -13,6 +13,9 @@
     gtag('config', 'G-HNVM130468');
   </script>
 
+  <!-- Supabase JS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     :root {
       --bg: #0f0f0f;
@@ -322,6 +325,7 @@
     </div>
 
     <div class="video-grid" id="videoGrid">
+      <div class="empty-msg">ভিডিও লোড হচ্ছে...</div>
     </div>
   </div>
 
@@ -347,16 +351,20 @@
 
   <script>
     // ==========================================
-    // Cloudinary সেটিংস (আপডেট করা হয়েছে)
+    // Cloudinary ও Supabase সেটিংস
     // ==========================================
-    const CLOUD_NAME = "avjtedk5"; 
+    const CLOUD_NAME = "avjtedk5";
     const UPLOAD_PRESET = "Imo video";
+
+    const SUPABASE_URL = "https://hjgircxwlenxsfrymcvb.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_CoDF6kXnh0x3rYui0Mg3jg_kdL6ak78";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // স্টেট ও ডেটা স্টোরেজ
     let authMode = "signup";
     let users = JSON.parse(localStorage.getItem("bstv_users") || "[]");
     let currentUser = JSON.parse(localStorage.getItem("bstv_current_user") || "null");
-    let videos = JSON.parse(localStorage.getItem("bstv_videos") || "[]");
+    let videos = [];
 
     // DOM এলিমেন্ট
     const authArea = document.getElementById("authArea");
@@ -462,7 +470,7 @@
     }
 
     // ==========================================
-    // ২. Cloudinary ভিডিও আপলোড
+    // ২. Cloudinary ভিডিও আপলোড + Supabase-এ সেভ
     // ==========================================
     const fileInput = document.getElementById("videoFile");
     const titleInput = document.getElementById("videoTitle");
@@ -490,23 +498,22 @@
         const res = await fetch(endpoint, { method: "POST", body: formData });
         const data = await res.json();
 
-        if (!res.ok) throw new Error(data.error?.message || "Upload failed");
+        if (!res.ok) throw new Error(data.error?.message || "Cloudinary upload failed");
 
-        const newVideo = {
-          id: data.public_id || Date.now().toString(),
-          title: title,
-          url: data.secure_url,
-          uploader: currentUser ? currentUser.name : "Admin",
-          views: 0,
-          createdAt: new Date().toLocaleDateString("bn-BD")
-        };
+        const { error: dbError } = await supabaseClient
+          .from("videos")
+          .insert([{
+            title: title,
+            url: data.secure_url,
+            uploader: currentUser ? currentUser.name : "Admin",
+            views: 0
+          }]);
 
-        videos.unshift(newVideo);
-        localStorage.setItem("bstv_videos", JSON.stringify(videos));
+        if (dbError) throw new Error("ডাটাবেজে সেভ হয়নি: " + dbError.message);
 
-        statusEl.textContent = "✅ ভিডিও সফলভাবে আপলোড হয়েছে!";
+        statusEl.textContent = "✅ ভিডিও সফলভাবে আপলোড ও ডাটাবেজে সেভ হয়েছে!";
         uploadForm.reset();
-        renderVideos(searchInput.value);
+        await fetchVideos();
       } catch (err) {
         statusEl.className = "error";
         statusEl.textContent = "❌ ত্রুটি: " + err.message;
@@ -516,11 +523,26 @@
     });
 
     // ==========================================
-    // ৩. ভিডিও দেখানো ও ভিউ কাউন্টার
+    // ৩. Supabase থেকে ভিডিও লোড, সার্চ ও ভিউ কাউন্টার
     // ==========================================
+    async function fetchVideos() {
+      const { data, error } = await supabaseClient
+        .from("videos")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        videoGrid.innerHTML = `<div class="empty-msg" style="color:#f87171;">ভিডিও লোড করতে সমস্যা হয়েছে: ${escapeHTML(error.message)}</div>`;
+        return;
+      }
+
+      videos = data || [];
+      renderVideos(searchInput.value);
+    }
+
     function renderVideos(filterText = "") {
       const query = filterText.trim().toLowerCase();
-      const filtered = videos.filter(v => v.title.toLowerCase().includes(query));
+      const filtered = videos.filter(v => (v.title || "").toLowerCase().includes(query));
 
       if (filtered.length === 0) {
         videoGrid.innerHTML = `<div class="empty-msg">এখনো কোনো ভিডিও আপলোড করা হয়নি বা খুঁজে পাওয়া যায়নি।</div>`;
@@ -529,33 +551,37 @@
 
       videoGrid.innerHTML = filtered.map(v => `
         <div class="video-card">
-          <video controls preload="metadata" onplay="incrementView('${escapeAttr(v.id)}', this)">
+          <video controls preload="metadata" onplay="incrementView(${v.id}, this)">
             <source src="${escapeAttr(v.url)}" type="video/mp4">
             আপনার ব্রাউজার ভিডিও প্লে করতে পারছে না।
           </video>
           <div class="video-info">
             <div class="video-title">${escapeHTML(v.title)}</div>
             <div class="video-meta">
-              <span>👤 ${escapeHTML(v.uploader)}</span>
-              <span id="view-${escapeAttr(v.id)}">👁️ ${v.views} বার দেখা হয়েছে</span>
+              <span>👤 ${escapeHTML(v.uploader || 'Admin')}</span>
+              <span id="view-${v.id}">👁️ ${v.views || 0} বার দেখা হয়েছে</span>
             </div>
           </div>
         </div>
       `).join("");
     }
 
-    function incrementView(videoId, videoElement) {
+    async function incrementView(videoId, videoElement) {
       if (videoElement.dataset.counted === "true") return;
       videoElement.dataset.counted = "true";
 
       const video = videos.find(v => v.id === videoId);
       if (video) {
-        video.views = (video.views || 0) + 1;
-        localStorage.setItem("bstv_videos", JSON.stringify(videos));
+        const newViews = (video.views || 0) + 1;
+        video.views = newViews;
         const viewEl = document.getElementById(`view-${videoId}`);
         if (viewEl) {
-          viewEl.textContent = `👁️ ${video.views} বার দেখা হয়েছে`;
+          viewEl.textContent = `👁️ ${newViews} বার দেখা হয়েছে`;
         }
+        await supabaseClient
+          .from("videos")
+          .update({ views: newViews })
+          .eq("id", videoId);
       }
     }
 
@@ -573,7 +599,7 @@
     }
 
     updateAuthUI();
-    renderVideos();
+    fetchVideos();
   </script>
 </body>
 </html>
